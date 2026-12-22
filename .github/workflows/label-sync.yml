@@ -26,8 +26,6 @@ jobs:
           delete-other-labels: true
 
   # Enumerate the public repos to fan out to (this .github repo excluded).
-  # Owner is JacobPEvans-personal: the bare JacobPEvans login is now an empty
-  # placeholder org, so the old `gh repo list JacobPEvans` returned zero repos.
   # Public listing only, so the repo-scoped GITHUB_TOKEN is sufficient and no
   # cross-repo credential is minted here. The fan-out below mints its own,
   # scoped to one repo per matrix leg.
@@ -46,7 +44,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          repos=$(gh repo list JacobPEvans-personal --visibility public --limit 100 --json name \
+          repos=$(gh repo list "$GITHUB_REPOSITORY_OWNER" --visibility public --limit 100 --json name \
             --jq 'map(.name | select(. != ".github"))')
           test "$repos" != "[]"
           echo "repos=$repos" >> "$GITHUB_OUTPUT"
@@ -76,13 +74,13 @@ jobs:
         with:
           client-id: ${{ secrets.GH_APP_CLIENT_ID }}
           private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
-          owner: JacobPEvans-personal
+          owner: ${{ github.repository_owner }}
           repositories: ${{ matrix.repo }}
           permission-issues: write
       - name: Sync labels to ${{ matrix.repo }}
         uses: EndBug/label-sync@52074158190acb45f3077f9099fea818aa43f97a # v2
         env:
-          GITHUB_REPOSITORY: JacobPEvans-personal/${{ matrix.repo }}
+          GITHUB_REPOSITORY: ${{ github.repository_owner }}/${{ matrix.repo }}
         with:
           config-file: .github/labels.yml
           token: ${{ steps.app-token.outputs.token }}
